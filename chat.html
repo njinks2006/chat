@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chat</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f2f2;
+            margin: 0;
+            padding: 0;
+        }
+
+        #chat-box {
+            width: 90%;
+            height: 70vh;
+            margin: 20px auto;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            overflow-y: scroll;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        #message-input {
+            width: 70%;
+            padding: 10px;
+            margin-left: 5%;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        #send-btn, #sendImageBtn, #clearChatBtn {
+            padding: 10px 15px;
+            border: none;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        #send-btn {
+            background: #4CAF50;
+        }
+
+        #sendImageBtn {
+            background: #2196F3;
+        }
+
+        #clearChatBtn {
+            background: red;
+        }
+
+        #imageInput {
+            margin-left: 5%;
+        }
+    </style>
+</head>
+<body>
+
+<h2 style="text-align:center;">Welcome, {{ user }}</h2>
+
+<div id="chat-box"></div>
+
+<!-- TEXT MESSAGE INPUT -->
+<input type="text" id="message-input" placeholder="Type a message...">
+<button id="send-btn">Send</button>
+
+<br><br>
+
+<!-- IMAGE UPLOAD -->
+<input type="file" id="imageInput" accept="image/*">
+<button id="sendImageBtn">Send Image</button>
+
+<br><br>
+
+<!-- CLEAR CHAT -->
+<button id="clearChatBtn">Clear Chat</button>
+
+<script>
+    async function loadMessages() {
+        const response = await fetch("/get_messages");
+        const messages = await response.json();
+
+        const chatBox = document.getElementById("chat-box");
+        chatBox.innerHTML = "";
+
+        messages.forEach(msg => {
+            const p = document.createElement("p");
+            p.innerHTML = `<strong>${msg.user}:</strong> ${msg.text}`;
+            chatBox.appendChild(p);
+        });
+
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // Send text message
+    document.getElementById("send-btn").onclick = async function () {
+        const text = document.getElementById("message-input").value;
+
+        await fetch("/send_message", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                user: "{{ user }}",
+                text: text
+            })
+        });
+
+        document.getElementById("message-input").value = "";
+        loadMessages();
+    };
+
+    // Send image message
+    document.getElementById("sendImageBtn").onclick = async function () {
+        const fileInput = document.getElementById("imageInput");
+        const file = fileInput.files[0];
+
+        if (!file) {
+            alert("Please select an image first.");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const response = await fetch("/upload_image", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (data.url) {
+            await fetch("/send_message", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    user: "{{ user }}",
+                    text: `<img src="${data.url}" style="max-width:200px; border-radius: 8px;">`
+                })
+            });
+
+            fileInput.value = "";
+            loadMessages();
+        }
+    };
+
+    // Clear chat
+    document.getElementById("clearChatBtn").onclick = async function () {
+        const confirmClear = confirm("Are you sure you want to clear the chat?");
+        if (!confirmClear) return;
+
+        await fetch("/clear_chat", { method: "POST" });
+        loadMessages();
+    };
+
+    // Auto-refresh
+    setInterval(loadMessages, 1000);
+    loadMessages();
+</script>
+
+</body>
+</html>

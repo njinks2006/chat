@@ -1,0 +1,10 @@
+{
+  "William1": {
+    "password": "Priv101",
+    "admin": false
+  },
+  "Nate_Admin": {
+    "password": "Admin1014",
+    "admin": true
+  }
+}

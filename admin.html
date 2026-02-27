@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Panel</title>
+</head>
+<body>
+
+<h2>Admin Panel</h2>
+
+<h3>Users</h3>
+<ul>
+    {% for user, info in users.items() %}
+        <li>{{ user }} — Role: {{ info.role }}</li>
+    {% endfor %}
+</ul>
+
+<h3>Messages</h3>
+<ul id="msgList">
+    {% for msg in messages %}
+        <li>
+            {{ msg.user }}: {{ msg.text }} ({{ msg.time }})
+            <button onclick="deleteMessage({{ loop.index0 }})">Delete</button>
+        </li>
+    {% endfor %}
+</ul>
+
+<script>
+function deleteMessage(index) {
+    fetch("/delete_message", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({index: index})
+    }).then(() => location.reload());
+}
+</script>
+
+</body>
+</html>
